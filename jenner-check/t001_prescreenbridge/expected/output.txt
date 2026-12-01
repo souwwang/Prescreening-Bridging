@@ -1,0 +1,162 @@
+The Jenner System                                                                            05:23 Tuesday, December 1, 2026     1
+
+The SURVEYSELECT Procedure
+
+Selection Method  Unrestricted Random Sampling
+Strata Variable   repl                        
+
+Input Data Set         AA2     
+Random Number Seed     2472459 
+Stratum Sampling Rate  1       
+Number of Strata       1       
+Number of Replicates   1000    
+Total Sample Size      20000   
+Output Data Set        BOOTS   
+The Jenner System                                                                            05:23 Tuesday, December 1, 2026     2
+
+The SURVEYSELECT Procedure
+
+Selection Method  Unrestricted Random Sampling
+Strata Variable   repl                        
+
+Input Data Set         BB2     
+Random Number Seed     3472459 
+Stratum Sampling Rate  1       
+Number of Strata       1       
+Number of Replicates   1000    
+Total Sample Size      20000   
+Output Data Set        BOOTS1  
+Response Rate in the CDx+ Intended Use Population                                            05:23 Tuesday, December 1, 2026     3
+
+                         95%         95%
+                        Lower       Upper
+                        Limit       Limit
+                         for         for
+          Response    Response    Response
+   c       Rate in     Rate in     Rate in
+Value,      CDx+        CDx+        CDx+
+   %      Subjects    Subjects    Subjects
+
+   0       0.21625        .           .
+   1       0.21759        .           .
+   2       0.21893        .           .
+   3       0.22026        .           .
+   4       0.22160        .           .
+   5       0.22294        .           .
+   6       0.22428        .           .
+   7       0.22561        .           .
+   8       0.22695        .           .
+   9       0.22829        .           .
+  10       0.22963        .           .
+  11       0.23096        .           .
+  12       0.23230        .           .
+  13       0.23364        .           .
+  14       0.23498        .           .
+  15       0.23631        .           .
+  16       0.23765        .           .
+  17       0.23899        .           .
+  18       0.24033        .           .
+  19       0.24166        .           .
+  20       0.24300        .           .
+  21       0.24434        .           .
+  22       0.24568        .           .
+  23       0.24701        .           .
+  24       0.24835        .           .
+  25       0.24969        .           .
+  26       0.25103        .           .
+  27       0.25236        .           .
+  28       0.25370        .           .
+  29       0.25504        .           .
+  30       0.25638        .           .
+  31       0.25771        .           .
+  32       0.25905        .           .
+  33       0.26039        .           .
+  34       0.26173        .           .
+  35       0.26306        .           .
+  36       0.26440        .           .
+  37       0.26574        .           .
+  38       0.26708        .           .
+  39       0.26841        .           .
+  40       0.26975        .           .
+  41       0.27109        .           .
+  42       0.27243        .           .
+  43       0.27376        .           .
+  44       0.27510        .           .
+  45       0.27644        .           .
+Response Rate in the CDx+ Intended Use Population                                            05:23 Tuesday, December 1, 2026     4
+
+                         95%         95%
+                        Lower       Upper
+                        Limit       Limit
+                         for         for
+          Response    Response    Response
+   c       Rate in     Rate in     Rate in
+Value,      CDx+        CDx+        CDx+
+   %      Subjects    Subjects    Subjects
+
+  46       0.27778        .           .
+  47       0.27911        .           .
+  48       0.28045        .           .
+  49       0.28179        .           .
+  50       0.28313        .           .
+  51       0.28446        .           .
+  52       0.28580        .           .
+  53       0.28714        .           .
+  54       0.28848        .           .
+  55       0.28981        .           .
+  56       0.29115        .           .
+  57       0.29249        .           .
+  58       0.29383        .           .
+  59       0.29516        .           .
+  60       0.29650        .           .
+  61       0.29784        .           .
+  62       0.29918        .           .
+  63       0.30051        .           .
+  64       0.30185        .           .
+  65       0.30319        .           .
+  66       0.30453        .           .
+  67       0.30586        .           .
+  68       0.30720        .           .
+  69       0.30854        .           .
+  70       0.30988        .           .
+  71       0.31121        .           .
+  72       0.31255        .           .
+  73       0.31389        .           .
+  74       0.31523        .           .
+  75       0.31656        .           .
+  76       0.31790        .           .
+  77       0.31924        .           .
+  78       0.32058        .           .
+  79       0.32191        .           .
+  80       0.32325        .           .
+  81       0.32459        .           .
+  82       0.32593        .           .
+  83       0.32726        .           .
+  84       0.32860        .           .
+  85       0.32994        .           .
+  86       0.33128        .           .
+  87       0.33261        .           .
+  88       0.33395        .           .
+  89       0.33529        .           .
+  90       0.33663        .           .
+  91       0.33796        .           .
+Response Rate in the CDx+ Intended Use Population                                            05:23 Tuesday, December 1, 2026     5
+
+                         95%         95%
+                        Lower       Upper
+                        Limit       Limit
+                         for         for
+          Response    Response    Response
+   c       Rate in     Rate in     Rate in
+Value,      CDx+        CDx+        CDx+
+   %      Subjects    Subjects    Subjects
+
+  92       0.33930        .           .
+  93       0.34064        .           .
+  94       0.34198        .           .
+  95       0.34331        .           .
+  96       0.34465        .           .
+  97       0.34599        .           .
+  98       0.34733        .           .
+  99       0.34866        .           .
+
