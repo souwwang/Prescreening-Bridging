@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_prescreenbridge",
+  "source_file": "Bridging Efficacy Analysis with Prescreened Samples Macro V1 Mar 2023.sas",
+  "source_blob_sha": "29439a839a70ecaf6f23e59ee34983973ded171f",
+  "source_commit": "b38bd38b80a84fba154b33dea0a5a3c58b1a2b1b",
+  "notes": "The %PRESCREENBRIDGE macro definition is byte-identical to the source; the closing call uses small cell counts (20 subjects) so the bootstrap replicates fit the 100-row cap of the captured run."
+}

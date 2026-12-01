@@ -1,0 +1,18 @@
+{
+  "_captured_at": "2026-12-01T05:30:00Z",
+  "_captured_run_id": "r_417b9f2153434f678499c4b62f402406",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: PROC SURVEYSELECT",
+    "NOTE: PROC UNIVARIATE"
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

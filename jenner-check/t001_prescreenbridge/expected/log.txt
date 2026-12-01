@@ -1,0 +1,634 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          *************************************************************************************************************************************************************************** ;
+5          *	BRIDGING EFFICACY ANALYSIS WITH PRESCREENED SAMPLES                                                                                                                     ;
+6          *   Version 1.1, Uploaded 02/28/2023 												                                                                                        ;
+7          *																					               										                                    ;
+8          *	Code written by Wei Wang (2023)													               										                                    ;
+9          * 																					                										                                ;
+10         *	Reference:																		               										                                    ;
+11         * 	Wang W, Nair RJ. Statistical Consideration in Bridging Study of Personalized Medicine with Biomarker-based Prescreened Samples                                          ;
+12         * 	Submitted. 				                    										                                                                                    ;
+13         * 																					                                                                                        ;
+14         *************************************************************************************************************************************************************************** ;
+15         * 																					                										                                ;
+16         *	PROGRAM DESCRIPTION:															                                                                                        ;
+17         *   ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- ;
+18         * 	This program provided statistical methods to address prescreening bias and estimate the drug efficacy in CDx intended use population in the bridging efficacy analysis  ;
+19         * 	using CTA-drug pivotal clinical trial outcome data and three-way concordance results between CDx, CTA and LDT. This SAS macro can be applied for the binary drug        ;
+20         * 	efficacy of the treatment in cancer clinical trial, e.g. the objective response rate (ORR) defined as the proportion of Complete response (CR) and partial response     ;
+21         * 	(PR), or proportion of death within pre-specified time window after cancer treatment                                                                                    ;
+22         * 																					                                                                                        ;
+23         *	MACRO VARIABLES:																                                                                                        ;
+24         *   ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- ;
+25         *	Three Concordance Table Input:                                                                                                               	                        ;
+26         *	N111: 		    number of subjects with LDT = 1 (positive), CTA = 1 (positive) and CDx = 1 (positive)                                          	                        ;
+27         *																					                                                                                        ;
+28         *	N101: 		    number of subjects with LDT = 1 (positive), CTA = 0 (negative) and CDx = 1 (positive)                                          	                        ;
+29         *																					                                                                                        ;
+30         *	N110: 		    number of subjects with LDT = 1 (positive), CTA = 1 (positive) and CDx = 0 (negative)                                          	                        ;
+31         *																					                                                                                        ;
+32         *	N100: 		    number of subjects with LDT = 1 (positive), CTA = 0 (negative) and CDx = 0 (negative)                                          	                        ;
+33         *																					                                                                                        ;
+34         *	N011: 		    number of subjects with LDT = 0 (positive), CTA = 1 (positive) and CDx = 1 (positive)                                          	                        ;
+35         *																					                                                                                        ;
+36         *	N001: 		    number of subjects with LDT = 0 (positive), CTA = 0 (negative) and CDx = 1 (positive)                                          	                        ;
+37         *																					                                                                                        ;
+38         *	N010: 		    number of subjects with LDT = 0 (positive), CTA = 1 (positive) and CDx = 0 (negative)                                          	                        ;
+39         *																					                                                                                        ;
+40         *	N000: 		    number of subjects with LDT = 0 (positive), CTA = 0 (negative) and CDx = 0 (negative)                                          	                        ;
+41         *																					                                                                                        ;
+42         *	P_D1: 		    prevalence of LDT = 1 (positive) in the intended use population                                                             	                        ;
+43         *																					                                                                                        ;
+44         *	N_TREAT: 		number of triple positve subjects (LDT = 1, CTA = 1 and CDx = 1) in the drug clinical trial                                    	                        ;
+45         *																					                                                                                        ;
+46         *	N_RES: 		    number of subjects with positive outcome (e.g. ORR, or proportion of death within pre-specified time window after cancer treatment) in the triple       ;
+47         *					positives of the drug clinical trial                                                                                                                    ;
+48         *																					                                                                                        ;
+49         *	SEEDBOOT:		the random-number seed to generate bootstrap samples 	                                                                                                ;
+50         *																					                                                                                        ;
+51         *	PRINTALL:		Outpout data set print out or not	                                                                                                                    ;
+52         *					F: output data set is not printed out								                                                                                    ;
+53         *					T: output data set is printed out, default												                                                                ;
+54         *																					                                                                                        ;
+55         *	OUT:	        Output dataset                                                                                                                                          ;
+56         *																					                                                                                        ;
+57         *	OUTPUT DATA VARIABLES:  														                                                                                        ;
+58         *   ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- ;
+59         *																					                                                                                        ;
+60         *	PROP: c value, %, indicating that response rate for the positive discordant patients, i.e., (CTA- or LDT-)nCDx+, d((LDT- or CTA-)nCDx+),                                ;
+61         *	      is assumed as c% of the observed response rate in the positive concordant patients, i.e., LDT+nCTA+nCDx+, d(LDT+nCTA+nCDx+)		                                ;
+62         *																					                                                                                        ;
+63         *	RES: the response rate in the CDx+ intended use population, dCDx+ under different c values, %                                                                           ;
+64         *																					                                                                                        ;
+65         *	RES_LB: the lower bound of the 95% confidence intervals for the response rate in the CDx+ intended use population, dCDx+ under different c values                       ;
+66         *																					                                                                                        ;
+67         *	RES_UB: the upper bound of the 95% confidence intervals for the response rate in the CDx+ intended use population, dCDx+ under different c values                       ;
+68         *																					                                                                                        ;
+69         *	EXAMPLE CODE:																	                                                                                        ;
+70         *																					                                                                                        ;
+71         *   %include 'prescreenbridge.sas'												                                                                                            ;
+72         *																					                                                                                        ;
+73         *   %PRESCREENBRIDGE   (N111             = 126,                                                                                                                             ;
+74         *                       N101             = 2,                                                                                                                               ;
+75         *                       N110             = 1,                                                                                                                               ;
+76         *                       N100             = 3,                                                                                                                               ;
+77         *                       N011             = 4,                                                                                                                               ;
+78         *                       N001             = 2,                                                                                                                               ;
+79         *                       N010             = 0,                                                                                                                               ;
+80         *                       N000             = 84,                                                                                                                               ;
+81         *                       P_D1             = 0.3824,                                                                                                                          ;
+82         *                       N_TREAT          = 120,                                                                                                                             ;
+83         *                       N_RES            = 42,                                                                                                                              ;
+84         *                       SEEDBOOT         = 1234667,                                                                                                                         ;
+85         *                       PRINTALL         = T,                                                                                                                               ;
+86         *                       OUT              = out1                                                                                                                             ;
+87         *                       );                                                                                                                                                  ;
+88         * 																					                                                                                        ;
+89         *************************************************************************************************************************************************************************** ;
+90         * 																					                                                                                        ;
+91         *************************************************************************************************************************************************************************** ;
+92         ***********************************************************************************Final Macro******************************************************************************;
+93         *************************************************************************************************************************************************************************** ;
+94
+95         dm  'log;clear;out;clear;';
+96
+97         OPTIONS ls=130  ps=57 NOCENTER DATE PAGENO=1;
+NOTE: Option LS changed to 130.
+NOTE: Option PS changed to 57.
+98
+99         *******************************************************************************************************
+100                                                     Main Macro;
+101        *******************************************************************************************************;
+102
+103        %macro PRESCREENBRIDGE   (N111             = ,
+104                                  N101             = ,
+105                                  N110             = ,
+106                                  N100             = ,
+107                                  N011             = ,
+108                                  N001             = ,
+109                                  N010             = ,
+110                                  N000             = ,
+111                                  P_D1             = ,
+112                                  N_TREAT          = ,
+113                                  N_RES            = ,
+114                                  seedboot         = 1237893,
+115                                  Printall         = T,
+116                                  Out              =
+117                                  );
+118
+119        data multinomial1;
+120        x1 = &N111;
+121        x2 = &N101;
+122        x3 = &N110;
+123        x4 = &N100;
+124        x5 = &N011;
+125        x6 = &N001;
+126        x7 = &N010;
+127        x8 = &N000;
+128        repl = 1;
+129        run;
+130
+131        data aa1;
+132        set multinomial1;
+133        id = 0;
+134        if repl le 1000;
+135        do i = 1 to x1;
+136        LDT = 1;
+137        CTA = 1;
+138        CDX = 1;
+139        id = id + 1;
+140        output;
+141        end;
+142        do j = 1 to x2;
+143        LDT = 1;
+144        CTA = 0;
+145        CDX = 1;
+146        id = id + 1;
+147        output;
+148        end;
+149        do k = 1 to x3;
+150        LDT = 1;
+151        CTA = 1;
+152        CDX = 0;
+153        id = id + 1;
+154        output;
+155        end;
+156        do l = 1 to x4;
+157        LDT = 1;
+158        CTA = 0;
+159        CDX = 0;
+160        id = id + 1;
+161        output;
+162        end;
+163        do m = 1 to x5;
+164        LDT = 0;
+165        CTA = 1;
+166        CDX = 1;
+167        id = id + 1;
+168        output;
+169        end;
+170        do n = 1 to x6;
+171        LDT = 0;
+172        CTA = 0;
+173        CDX = 1;
+174        id = id + 1;
+175        output;
+176        end;
+177        do o = 1 to x7;
+178        LDT = 0;
+179        CTA = 1;
+180        CDX = 0;
+181        id = id + 1;
+182        output;
+183        end;
+184        do p = 1 to x8;
+185        LDT = 0;
+186        CTA = 0;
+187        CDX = 0;
+188        id = id + 1;
+189        output;
+190        end;
+191        drop i j k l m n o p;
+192        run;
+193
+194        data aa2;
+195        set aa1;
+196        tem = 1;
+197        run;
+198
+199        %let seed1 = %eval(&seedboot + 1234566);
+200
+201        proc surveyselect data= aa2 out=boots
+202             method = urs
+203        	 samprate = 1 outhits rep = 1000 seed = &seed1;
+204        	 strata repl;
+205        run;
+206
+207        data aa3;
+208        retain repl replicate id;
+209        set aa2 (in = a) boots ;
+210        if a then replicate = 0;
+211        *if replicate = 0;
+212        drop NumberHits ExpectedHits SamplingWeight;
+213        run;
+214
+215        proc sort data = aa3;
+216        by repl replicate tem;
+217        run;
+218
+219        data aa4;
+220        set aa3;
+221        by repl replicate tem;
+222        retain n111 n110 n101 n100 n011 n010 n001 n000;
+223        if first.tem then do;
+224        n111 = 0;
+225        n101 = 0;
+226        n110 = 0;
+227        n100 = 0;
+228        n011 = 0;
+229        n001 = 0;
+230        n010 = 0;
+231        n000 = 0;
+232        end;
+233        if ldt = 1 and cta = 1 and cdx = 1 then n111 = n111+1;
+234        if ldt = 1 and cta = 0 and cdx = 1 then n101 = n101+1;
+235        if ldt = 1 and cta = 1 and cdx = 0 then n110 = n110+1;
+236        if ldt = 1 and cta = 0 and cdx = 0 then n100 = n100+1;
+237        if ldt = 0 and cta = 1 and cdx = 1 then n011 = n011+1;
+238        if ldt = 0 and cta = 0 and cdx = 1 then n001 = n001+1;
+239        if ldt = 0 and cta = 1 and cdx = 0 then n010 = n010+1;
+240        if ldt = 0 and cta = 0 and cdx = 0 then n000 = n000+1;
+241        if last.replicate;
+242        drop id tem ldt cta cdx x1 -- x8;
+243        run;
+244
+245        data aa5;
+246        set aa4;
+247        p_d1 = &p_d1;
+248        p = n111/(n111+n110+n101+n100) * p_d1/((n111+n101)/(n111+n110+n101+n100) * p_d1 + (n011+n001)/(n011+n010+n001+n000)*(1 - p_d1));
+249        p_no = n111/(n111+n110) * p_d1/(n111/(n111+n110) * p_d1 + (n001+n101)/(n101+n001+n100+n000)*(1 - p_d1));
+250        run;
+251
+252        data simula1;
+253        x1 = &n_res;
+254        x2 = &n_treat - &n_res;
+255        repl = 1;
+256        run;
+257
+258        data bb1;
+259        set simula1;
+260        id = 0;
+261        if repl le 1000;
+262        do i = 1 to x1;
+263        res = 1;
+264        id = id + 1;
+265        output;
+266        end;
+267        do j = 1 to x2;
+268        res = 0;
+269        id = id + 1;
+270        output;
+271        end;
+272        drop i j;
+273        run;
+274
+275        data bb2;
+276        set bb1;
+277        tem = 1;
+278        run;
+279
+280        %let seed2 = %eval(&seedboot + 2234566);
+281
+282        proc surveyselect data= bb2 out=boots1
+283             method = urs
+284        	 samprate = 1 outhits rep = 1000 seed = &seed2;
+285        	 strata repl;
+286        run;
+287
+288        data bb3;
+289        retain repl replicate id;
+290        set bb2 (in = a) boots1 ;
+291        if a then replicate = 0;
+292        *if replicate = 0;
+293        drop NumberHits ExpectedHits SamplingWeight;
+294        run;
+295
+296        proc sort data = bb3;
+297        by repl replicate tem;
+298        run;
+299
+300        data bb4;
+301        set bb3;
+302        by repl replicate tem;
+303        retain n1 n0;
+304        if first.tem then do;
+305        n1 = 0;
+306        n0 = 0;
+307        end;
+308        if RES = 1 then n1 = n1+1;
+309        if RES = 0 then n0 = n0+1;
+310        if last.replicate;
+311        drop id tem RES x1 x2;
+312        run;
+313
+314        data bb5;
+315        set bb4;
+316        p_res = n1/(n1 + n0);
+317        run;
+318
+319        data cc1;
+320        merge aa5 bb5;
+321        by repl replicate;
+322        run;
+323
+324        data cc2;
+325        set cc1;
+326        do i = 1 to 101;
+327        res = p_res * p + (i - 1) * 0.01 * p_res * (1 - p);
+328        res_no = p_res * p_no + (i - 1) * 0.01 * p_res * (1 - p_no);
+329        output;
+330        end;
+331        run;
+332
+333        proc sort data = cc2;
+334        by i replicate;
+335        run;
+336
+337        proc univariate data = cc2;
+338          var res res_no;
+339          output out=cc3 pctlpts=2.5 97.5 pctlpre = res resno pctlname = _lb _ub ;
+340          by i;
+341          where replicate ne 0;
+342        run;
+343
+344        data cc4;
+345        set cc2;
+346        if replicate = 0;
+347        run;
+348
+349        data cc5;
+350        retain i res res_lb res_ub res_no resno_lb resno_ub;
+351        merge cc4 cc3;
+352        drop replicate -- p_res repl;
+353        run;
+354
+355        data cc6;
+356        retain prop res res_lb res_ub;
+357        set cc5;
+358        prop = (i - 1);
+359        drop i res_no resno_lb resno_ub;
+360        run;
+361
+362        data &out;
+363        set cc6;
+364        run;
+365
+366        %if &printall=T %then %do;
+367
+368          Title 'Response Rate in the CDx+ Intended Use Population';
+369
+370          proc print data = &out noobs label;
+371            label prop = 'c Value, %';
+372            label res = 'Response Rate in CDx+ Subjects';
+373            label res_lb = '95% Lower Limit for Response Rate in CDx+ Subjects';
+374            label res_ub = '95% Upper Limit for Response Rate in CDx+ Subjects';
+375        	var prop res res_lb res_ub;
+376          run;
+377
+378        %end;  *-end printall=T option;
+379
+380        proc datasets lib = work;
+381        delete aa1 aa2 aa3 aa4 aa5 bb1 bb2 bb3 bb4 bb5 boots boots1 cc1 cc2 cc3 cc4 cc5 cc6 multinomial1 simula1;
+382        run;
+383
+384        %mend;
+385
+386        /* small-count call of the macro above, sized so the bootstrap replicates fit in the capped run */
+387        %PRESCREENBRIDGE   (N111             = 8,
+388                                  N101             = 1,
+389                                  N110             = 1,
+390                                  N100             = 1,
+391                                  N011             = 1,
+392                                  N001             = 1,
+393                                  N010             = 1,
+394                                  N000             = 6,
+395                                  P_D1             = 0.3824,
+396                                  N_TREAT          = 20,
+397                                  N_RES            = 7,
+398                                  seedboot         = 1237893,
+399                                  Printall         = T,
+400                                  Out              = temp1
+401                                  );
+NOTE: DATA WORK.MULTINOMIAL1
+
+
+NOTE: The data set WORK.MULTINOMIAL1 has 1 observations and 9 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.AA1
+
+
+NOTE: There were 1 observations read from the data set WORK.MULTINOMIAL1.
+NOTE: The data set WORK.AA1 has 20 observations and 13 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.AA2
+
+
+NOTE: There were 20 observations read from the data set WORK.AA1.
+NOTE: The data set WORK.AA2 has 20 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SURVEYSELECT data=WORK.AA2
+
+NOTE: DATA WORK.AA3
+
+
+NOTE: There were 20 observations read from the data set WORK.AA2.
+NOTE: There were 100 observations read from the data set WORK.BOOTS.
+NOTE: The data set WORK.AA3 has 120 observations and 15 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.AA3
+
+NOTE: There were 100 observations read from the data set WORK.AA3.
+NOTE: The data set WORK.AA3 has 100 observations and 15 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.AA4
+
+
+NOTE: There were 100 observations read from the data set WORK.AA3.
+NOTE: The data set WORK.AA4 has 5 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.AA5
+
+
+NOTE: There were 5 observations read from the data set WORK.AA4.
+NOTE: The data set WORK.AA5 has 5 observations and 13 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.SIMULA1
+
+
+NOTE: The data set WORK.SIMULA1 has 1 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.BB1
+
+
+NOTE: There were 1 observations read from the data set WORK.SIMULA1.
+NOTE: The data set WORK.BB1 has 20 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.BB2
+
+
+NOTE: There were 20 observations read from the data set WORK.BB1.
+NOTE: The data set WORK.BB2 has 20 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SURVEYSELECT data=WORK.BB2
+
+NOTE: DATA WORK.BB3
+
+
+NOTE: There were 20 observations read from the data set WORK.BB2.
+NOTE: There were 100 observations read from the data set WORK.BOOTS1.
+NOTE: The data set WORK.BB3 has 120 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.BB3
+
+NOTE: There were 100 observations read from the data set WORK.BB3.
+NOTE: The data set WORK.BB3 has 100 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.BB4
+
+
+NOTE: There were 100 observations read from the data set WORK.BB3.
+NOTE: The data set WORK.BB4 has 5 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.BB5
+
+
+NOTE: There were 5 observations read from the data set WORK.BB4.
+NOTE: The data set WORK.BB5 has 5 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.CC1
+
+
+NOTE: There were 5 observations read from the data set WORK.AA5.
+NOTE: There were 5 observations read from the data set WORK.BB5.
+NOTE: The data set WORK.CC1 has 5 observations and 16 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.CC2
+
+
+NOTE: There were 5 observations read from the data set WORK.CC1.
+NOTE: The data set WORK.CC2 has 505 observations and 19 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.CC2
+
+NOTE: There were 100 observations read from the data set WORK.CC2.
+NOTE: The data set WORK.CC2 has 100 observations and 19 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC UNIVARIATE
+NOTE: Output dataset WORK.CC3 has 0 observations and 5 variables.
+NOTE: No observations were selected from data set WORK.CC2.
+NOTE: DATA WORK.CC4
+
+
+NOTE: There were 100 observations read from the data set WORK.CC2.
+NOTE: The data set WORK.CC4 has 100 observations and 19 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.CC5
+
+NOTE: MERGE statement used without BY variables. Performing positional merge (row 1 with row 1, etc.).
+
+NOTE: There were 100 observations read from the data set WORK.CC4.
+NOTE: There were 0 observations read from the data set WORK.CC3.
+NOTE: The data set WORK.CC5 has 100 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.CC6
+
+
+NOTE: There were 100 observations read from the data set WORK.CC5.
+NOTE: The data set WORK.CC6 has 100 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.TEMP1
+
+
+NOTE: There were 100 observations read from the data set WORK.CC6.
+NOTE: The data set WORK.TEMP1 has 100 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC PRINT data=WORK.TEMP1
+
+NOTE: PROC PRINT completed: 100 observations printed, 4 variables
+
+NOTE: There were 100 observations read from the data set WORK.TEMP1.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC DATASETS library=WORK
+
+NOTE: 
+                       Directory
+
+       Libref             WORK
+       Engine             PARQUET
+       Physical Name      /tmp/work/r_417b9f2153434f678499c4b62f402406/work/e6f44cc7-3a77-4c69-bf79-06c0bc062147
+
+       #    Name                             Member Type
+       ----------------------------------------------------
+       1    AA1                              DATA
+       2    AA2                              DATA
+       3    AA3                              DATA
+       4    AA4                              DATA
+       5    AA5                              DATA
+       6    BB1                              DATA
+       7    BB2                              DATA
+       8    BB3                              DATA
+       9    BB4                              DATA
+       10   BB5                              DATA
+       11   BOOTS                            DATA
+       12   BOOTS1                           DATA
+       13   CC1                              DATA
+       14   CC2                              DATA
+       15   CC3                              DATA
+       16   CC4                              DATA
+       17   CC5                              DATA
+       18   CC6                              DATA
+       19   MULTINOMIAL1                     DATA
+       20   SIMULA1                          DATA
+       21   TEMP1                            DATA
+
+NOTE: Deleting WORK.AA1 (memtype=DATA).
+NOTE: Deleting WORK.AA2 (memtype=DATA).
+NOTE: Deleting WORK.AA3 (memtype=DATA).
+NOTE: Deleting WORK.AA4 (memtype=DATA).
+NOTE: Deleting WORK.AA5 (memtype=DATA).
+NOTE: Deleting WORK.BB1 (memtype=DATA).
+NOTE: Deleting WORK.BB2 (memtype=DATA).
+NOTE: Deleting WORK.BB3 (memtype=DATA).
+NOTE: Deleting WORK.BB4 (memtype=DATA).
+NOTE: Deleting WORK.BB5 (memtype=DATA).
+NOTE: Deleting WORK.BOOTS (memtype=DATA).
+NOTE: Deleting WORK.BOOTS1 (memtype=DATA).
+NOTE: Deleting WORK.CC1 (memtype=DATA).
+NOTE: Deleting WORK.CC2 (memtype=DATA).
+NOTE: Deleting WORK.CC3 (memtype=DATA).
+NOTE: Deleting WORK.CC4 (memtype=DATA).
+NOTE: Deleting WORK.CC5 (memtype=DATA).
+NOTE: Deleting WORK.CC6 (memtype=DATA).
+NOTE: Deleting WORK.MULTINOMIAL1 (memtype=DATA).
+NOTE: Deleting WORK.SIMULA1 (memtype=DATA).
